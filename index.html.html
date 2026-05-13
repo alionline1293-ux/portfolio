@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ali Khan — Video Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --card: #161616;
+    --accent: #ff3c00;
+    --accent2: #ffb800;
+    --text: #f0ece4;
+    --muted: #888;
+    --border: rgba(255,255,255,0.07);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease, opacity 0.2s;
+    transform: translate(-50%, -50%);
+  }
+  .cursor-trail {
+    position: fixed;
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: left 0.12s ease, top 0.12s ease, transform 0.3s ease;
+    opacity: 0.5;
+  }
+  body:hover .cursor { opacity: 1; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 4rem;
+    background: linear-gradient(to bottom, rgba(10,10,10,0.95), transparent);
+    backdrop-filter: blur(2px);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.1em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: color 0.25s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta {
+    background: var(--accent);
+    color: #fff !important;
+    padding: 0.55rem 1.4rem !important;
+    border-radius: 2px;
+    transition: background 0.25s !important;
+  }
+  .nav-cta:hover { background: #cc3000 !important; color: #fff !important; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 0 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 70% 50%, rgba(255,60,0,0.08) 0%, transparent 70%),
+                radial-gradient(ellipse 40% 40% at 20% 80%, rgba(255,184,0,0.04) 0%, transparent 60%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse at 60% 50%, black 0%, transparent 70%);
+  }
+  .hero-content { position: relative; z-index: 2; max-width: 800px; }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.8rem;
+    opacity: 0; animation: fadeUp 0.8s 0.2s forwards;
+  }
+  .hero-tag::before {
+    content: '';
+    display: block; width: 28px; height: 2px;
+    background: var(--accent);
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 12vw, 10rem);
+    line-height: 0.92;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.5rem;
+    opacity: 0; animation: fadeUp 0.9s 0.4s forwards;
+  }
+  h1 .outline {
+    -webkit-text-stroke: 2px var(--text);
+    color: transparent;
+  }
+  h1 .highlight { color: var(--accent); }
+  .hero-desc {
+    font-size: 1.05rem; color: var(--muted); line-height: 1.7;
+    max-width: 480px; margin-bottom: 2.5rem;
+    opacity: 0; animation: fadeUp 0.9s 0.6s forwards;
+  }
+  .hero-buttons {
+    display: flex; gap: 1rem; align-items: center;
+    opacity: 0; animation: fadeUp 0.9s 0.8s forwards;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    padding: 1rem 2.2rem;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    text-decoration: none; border-radius: 2px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 0 0 rgba(255,60,0,0.4);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(255,60,0,0.35);
+  }
+  .btn-ghost {
+    color: var(--text); text-decoration: none;
+    font-weight: 700; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+    display: flex; align-items: center; gap: 0.5rem;
+    border-bottom: 1px solid var(--border); padding-bottom: 2px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-ghost:hover { color: var(--accent); border-color: var(--accent); }
+  .hero-stats {
+    position: absolute; right: 4rem; bottom: 5rem;
+    display: flex; flex-direction: column; gap: 2rem;
+    opacity: 0; animation: fadeLeft 0.9s 1s forwards;
+  }
+  .stat { text-align: right; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem; color: var(--text); line-height: 1;
+  }
+  .stat-num span { color: var(--accent); }
+  .stat-label { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; }
+  .scroll-indicator {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase;
+    opacity: 0; animation: fadeUp 0.8s 1.2s forwards;
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: scrollPulse 2s infinite;
+  }
+
+  /* MARQUEE */
+  .marquee-section {
+    padding: 1.5rem 0;
+    background: var(--accent);
+    overflow: hidden;
+    position: relative;
+  }
+  .marquee-track {
+    display: flex; gap: 3rem; white-space: nowrap;
+    animation: marquee 18s linear infinite;
+    width: max-content;
+  }
+  .marquee-item {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: 0.15em;
+    color: #fff; display: flex; align-items: center; gap: 3rem;
+  }
+  .marquee-dot { width: 6px; height: 6px; background: rgba(255,255,255,0.5); border-radius: 50%; }
+
+  /* SECTION SHARED */
+  section { padding: 8rem 4rem; }
+  .section-label {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.7rem;
+  }
+  .section-label::after { content: ''; flex: 0 0 30px; height: 1px; background: var(--accent); }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    line-height: 1; letter-spacing: 0.02em;
+    margin-bottom: 1.5rem;
+  }
+
+  /* SERVICES */
+  .services { background: var(--surface); }
+  .services-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px;
+    margin-top: 4rem;
+    border: 1.5px solid var(--border); border-radius: 4px; overflow: hidden;
+  }
+  .service-card {
+    background: var(--card);
+    padding: 2.5rem;
+    position: relative; overflow: hidden;
+    transition: background 0.3s;
+    cursor: default;
+  }
+  .service-card::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 3px; background: var(--accent);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .service-card:hover { background: #1a1a1a; }
+  .service-card:hover::before { transform: scaleX(1); }
+  .service-icon {
+    font-size: 2rem; margin-bottom: 1.2rem;
+    display: block;
+  }
+  .service-num {
+    position: absolute; top: 2rem; right: 2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem; color: rgba(255,255,255,0.04);
+  }
+  .service-card h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: 0.05em; margin-bottom: 0.8rem;
+  }
+  .service-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.65; }
+
+  /* PORTFOLIO */
+  .portfolio-intro {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    margin-bottom: 3.5rem;
+  }
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: auto;
+    gap: 1.2rem;
+  }
+  .work-item {
+    position: relative; overflow: hidden; border-radius: 3px;
+    background: var(--card);
+    cursor: pointer;
+  }
+  .work-item:nth-child(1) { grid-column: 1 / 8; grid-row: 1; aspect-ratio: 16/10; }
+  .work-item:nth-child(2) { grid-column: 8 / 13; grid-row: 1; aspect-ratio: 4/3; }
+  .work-item:nth-child(3) { grid-column: 1 / 5; grid-row: 2; aspect-ratio: 4/3; }
+  .work-item:nth-child(4) { grid-column: 5 / 13; grid-row: 2; aspect-ratio: 16/9; }
+  .work-thumb {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 0.6s ease;
+  }
+  .work-item:hover .work-thumb { transform: scale(1.06); }
+  .work-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%);
+    opacity: 0; transition: opacity 0.4s;
+    display: flex; align-items: flex-end; padding: 1.8rem;
+  }
+  .work-item:hover .work-overlay { opacity: 1; }
+  .work-info h4 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: 0.05em; margin-bottom: 0.3rem;
+  }
+  .work-tag {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  /* Placeholder colored thumbs */
+  .thumb-1 { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+  .thumb-2 { background: linear-gradient(135deg, #2d1b00 0%, #5c3600 100%); }
+  .thumb-3 { background: linear-gradient(135deg, #0d0d0d 0%, #1a0000 100%); }
+  .thumb-4 { background: linear-gradient(135deg, #001a10 0%, #003020 100%); }
+  .video-embed-item { position: relative; overflow: hidden; }
+  .video-embed-item iframe { position: absolute; inset: 0; }
+  .video-label {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 1.2rem 1.5rem;
+    background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+    pointer-events: none;
+  }
+  .video-label h4 { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.05em; }
+  .video-label .work-tag { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.3rem; }
+  .play-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; color: rgba(255,255,255,0.5);
+    transition: all 0.3s;
+  }
+  .work-item:hover .play-icon {
+    border-color: var(--accent); color: var(--accent);
+    transform: scale(1.1);
+    background: rgba(255,60,0,0.1);
+  }
+
+  /* ABOUT */
+  .about { background: var(--surface); }
+  .about-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 8rem; align-items: center; margin-top: 4rem; }
+  .about-visual {
+    position: relative;
+  }
+  .about-frame {
+    width: 100%; aspect-ratio: 3/4;
+    background: var(--card);
+    border-radius: 4px; overflow: hidden;
+    position: relative;
+  }
+  .about-frame-bg {
+    width: 100%; height: 100%;
+    background: linear-gradient(160deg, #1a0a00 0%, #0a0a0a 40%, #001020 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .about-avatar-icon {
+    font-size: 5rem; opacity: 0.2;
+  }
+  .about-badge {
+    position: absolute; bottom: -1.5rem; right: -1.5rem;
+    width: 110px; height: 110px;
+    background: var(--accent); border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    box-shadow: 0 0 40px rgba(255,60,0,0.3);
+  }
+  .about-badge .years { font-size: 2.2rem; line-height: 1; color: #fff; }
+  .about-badge .yrs-label { font-size: 0.6rem; letter-spacing: 0.1em; color: rgba(255,255,255,0.8); }
+  .about-deco {
+    position: absolute; top: -1rem; left: -1rem;
+    width: 100px; height: 100px;
+    border: 2px solid var(--border); border-radius: 4px;
+    z-index: -1;
+  }
+  .about-text h2 { font-size: clamp(2.5rem, 4vw, 4rem); margin-bottom: 1.5rem; }
+  .about-text p { color: var(--muted); line-height: 1.8; margin-bottom: 1.5rem; font-size: 0.95rem; }
+  .skills-list { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+  .skill-tag {
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em;
+    color: var(--muted);
+    transition: all 0.25s;
+  }
+  .skill-tag:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* TESTIMONIALS */
+  .testimonials { background: var(--bg); }
+  .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 4rem; }
+  .testi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 2rem;
+    position: relative;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .testi-card:hover { border-color: rgba(255,60,0,0.3); transform: translateY(-4px); }
+  .quote-mark {
+    font-family: 'DM Serif Display', serif;
+    font-size: 5rem; color: var(--accent);
+    line-height: 0.5; margin-bottom: 1.5rem; opacity: 0.6;
+  }
+  .testi-text { font-size: 0.9rem; color: var(--muted); line-height: 1.75; margin-bottom: 1.5rem; font-style: italic; }
+  .testi-author { display: flex; align-items: center; gap: 0.8rem; }
+  .testi-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .av1 { background: linear-gradient(135deg, #ff3c00, #ff8c00); }
+  .av2 { background: linear-gradient(135deg, #0050ff, #00c6ff); }
+  .av3 { background: linear-gradient(135deg, #8000ff, #ff00c8); }
+  .testi-name { font-weight: 700; font-size: 0.85rem; }
+  .testi-role { font-size: 0.75rem; color: var(--muted); }
+
+  /* PROCESS */
+  .process { background: var(--surface); }
+  .process-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin-top: 4rem; position: relative; }
+  .process-steps::before {
+    content: '';
+    position: absolute; top: 2rem; left: calc(12.5% + 1rem); right: calc(12.5% + 1rem);
+    height: 1px; background: linear-gradient(to right, var(--accent), var(--accent2), var(--accent));
+    opacity: 0.3;
+  }
+  .step { text-align: center; }
+  .step-num {
+    width: 4rem; height: 4rem;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.5rem;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+    position: relative; z-index: 1;
+  }
+  .step-num-1 { background: var(--accent); color: #fff; }
+  .step-num-2 { background: var(--card); border: 2px solid var(--border); color: var(--muted); }
+  .step-num-3 { background: var(--card); border: 2px solid var(--border); color: var(--muted); }
+  .step-num-4 { background: var(--accent2); color: #000; }
+  .step h4 { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 0.05em; margin-bottom: 0.6rem; }
+  .step p { font-size: 0.83rem; color: var(--muted); line-height: 1.6; }
+
+  /* CTA */
+  .cta {
+    background: var(--bg);
+    text-align: center; padding: 10rem 4rem;
+    position: relative; overflow: hidden;
+  }
+  .cta-glow {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(255,60,0,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 9vw, 8rem);
+    line-height: 1; letter-spacing: 0.02em;
+    margin-bottom: 1.5rem; position: relative;
+  }
+  .cta h2 em {
+    font-family: 'DM Serif Display', serif;
+    font-style: italic; color: var(--accent);
+  }
+  .cta p { color: var(--muted); max-width: 480px; margin: 0 auto 3rem; line-height: 1.7; }
+  .cta-contact-buttons {
+    display: flex; gap: 1rem; justify-content: center;
+    flex-wrap: wrap; margin-bottom: 2rem;
+  }
+  .btn-whatsapp {
+    background: #25D366; color: #fff;
+    padding: 1rem 2.2rem;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    text-decoration: none; border-radius: 2px;
+    display: inline-flex; align-items: center; gap: 0.6rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-whatsapp:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(37,211,102,0.35);
+  }
+  .cta-contact-links {
+    display: flex; align-items: center; justify-content: center;
+    gap: 1.2rem; flex-wrap: wrap;
+  }
+  .cta-divider { color: var(--muted); font-size: 1.2rem; }
+  .cta-email {
+    display: inline-flex; align-items: center; gap: 0.7rem;
+    font-size: 0.95rem; color: var(--muted);
+    border-bottom: 1px solid var(--border); padding-bottom: 2px;
+    text-decoration: none;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .cta-email:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface);
+    padding: 3rem 4rem;
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--border);
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; letter-spacing: 0.08em;
+    color: var(--text);
+  }
+  .footer-logo span { color: var(--accent); }
+  .footer-links { display: flex; gap: 2rem; }
+  .footer-links a {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--muted); text-decoration: none;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--accent); }
+  .footer-copy { font-size: 0.75rem; color: var(--muted); }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeLeft {
+    from { opacity: 0; transform: translateX(30px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 1; transform: scaleY(1); }
+    50% { opacity: 0.3; transform: scaleY(0.5); }
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  @media (max-width: 1024px) {
+    nav { padding: 1.5rem 2rem; }
+    .nav-links { display: none; }
+    section { padding: 6rem 2rem; }
+    .hero { padding: 0 2rem; }
+    h1 { font-size: clamp(4rem, 14vw, 7rem); }
+    .hero-stats { right: 2rem; }
+    .services-grid { grid-template-columns: 1fr; }
+    .portfolio-grid { grid-template-columns: 1fr 1fr; }
+    .work-item:nth-child(1), .work-item:nth-child(2),
+    .work-item:nth-child(3), .work-item:nth-child(4) {
+      grid-column: auto; grid-row: auto; aspect-ratio: 16/9;
+    }
+    .about-layout { grid-template-columns: 1fr; gap: 3rem; }
+    .testimonials-grid { grid-template-columns: 1fr; }
+    .process-steps { grid-template-columns: 1fr 1fr; }
+    footer { flex-direction: column; gap: 1.5rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="cursorTrail"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">ALI<span>.</span>KHAN</a>
+  <ul class="nav-links">
+    <li><a href="#work">Work</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#contact" class="nav-cta">Hire Me</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <div class="hero-tag">Freelance Video Editor</div>
+    <h1>
+      ALI<br>
+      <span class="outline">KHAN</span><br>
+      <span class="highlight">EDITS.</span>
+    </h1>
+    <p class="hero-desc">Crafting cinematic stories that move, inspire, and convert. 2 years of transforming raw footage into visual experiences that audiences remember.</p>
+    <div class="hero-buttons">
+      <a href="#work" class="btn-primary">View My Work →</a>
+      <a href="#contact" class="btn-ghost">Get In Touch ↗</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <div class="stat-num">50<span>+</span></div>
+      <div class="stat-label">Projects Done</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">2<span>yrs</span></div>
+      <div class="stat-label">Experience</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">30<span>+</span></div>
+      <div class="stat-label">Happy Clients</div>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-section">
+  <div class="marquee-track">
+    <div class="marquee-item">Video Editing <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Color Grading <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Motion Graphics <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Sound Design <div class="marquee-dot"></div></div>
+    <div class="marquee-item">YouTube Content <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Reels & Shorts <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Brand Films <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Documentary <div class="marquee-dot"></div></div>
+    <!-- Repeat for seamless loop -->
+    <div class="marquee-item">Video Editing <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Color Grading <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Motion Graphics <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Sound Design <div class="marquee-dot"></div></div>
+    <div class="marquee-item">YouTube Content <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Reels & Shorts <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Brand Films <div class="marquee-dot"></div></div>
+    <div class="marquee-item">Documentary <div class="marquee-dot"></div></div>
+  </div>
+</div>
+
+<!-- SERVICES -->
+<section class="services" id="services">
+  <div class="section-label reveal">What I Offer</div>
+  <div class="section-title reveal">My<br>Services</div>
+  <div class="services-grid reveal">
+    <div class="service-card">
+      <span class="service-icon">🎬</span>
+      <span class="service-num">01</span>
+      <h3>Video Editing</h3>
+      <p>Full-service editing from rough cut to final delivery. Pacing, transitions, and storytelling that keeps viewers glued to the screen.</p>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🎨</span>
+      <span class="service-num">02</span>
+      <h3>Color Grading</h3>
+      <p>Professional color correction and cinematic grading using DaVinci Resolve. From log footage to polished, mood-defining visuals.</p>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">⚡</span>
+      <span class="service-num">03</span>
+      <h3>Motion Graphics</h3>
+      <p>Dynamic titles, lower thirds, and animated elements using After Effects that elevate your brand's visual identity.</p>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">📱</span>
+      <span class="service-num">04</span>
+      <h3>Reels & Shorts</h3>
+      <p>Viral-optimized short-form content for Instagram, TikTok, and YouTube Shorts. Hooks, pacing, and captions built for engagement.</p>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🔊</span>
+      <span class="service-num">05</span>
+      <h3>Sound Design</h3>
+      <p>Music selection, SFX layering, and audio mixing that gives your video an immersive, broadcast-quality soundscape.</p>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🎥</span>
+      <span class="service-num">06</span>
+      <h3>YouTube Editing</h3>
+      <p>End-to-end YouTube video production—editing, thumbnails, chapters, and optimized export settings for maximum watch time.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="work" style="background: var(--bg);">
+  <div class="portfolio-intro reveal">
+    <div>
+      <div class="section-label">Selected Projects</div>
+      <div class="section-title">My Work</div>
+    </div>
+    <a href="#contact" class="btn-ghost" style="margin-bottom: 1rem;">All Projects ↗</a>
+  </div>
+  <div class="portfolio-grid reveal">
+    <div class="work-item video-embed-item">
+      <iframe
+        src="https://drive.google.com/file/d/1_d7uQlYPX49pLHjxf9f6N0rb544TIsbP/preview"
+        allow="autoplay"
+        allowfullscreen
+        style="width:100%;height:100%;border:none;display:block;"
+      ></iframe>
+      <div class="video-label">
+        <div class="work-tag">Video Edit</div>
+        <h4>Featured Project</h4>
+      </div>
+    </div>
+    <div class="work-item video-embed-item">
+      <iframe
+        src="https://drive.google.com/file/d/1bWRQW5oH0KvjzvxP3E7sVIIAayZ5uK4T/preview"
+        allow="autoplay"
+        allowfullscreen
+        style="width:100%;height:100%;border:none;display:block;"
+      ></iframe>
+      <div class="video-label">
+        <div class="work-tag">Video Edit</div>
+        <h4>Featured Project</h4>
+      </div>
+    </div>
+    <div class="work-item video-embed-item">
+      <iframe
+        src="https://drive.google.com/file/d/1CLLf2rJ_OiRWyEy9ZOV-XyanPMizCfI2/preview"
+        allow="autoplay"
+        allowfullscreen
+        style="width:100%;height:100%;border:none;display:block;"
+      ></iframe>
+      <div class="video-label">
+        <div class="work-tag">Video Edit</div>
+        <h4>Featured Project</h4>
+      </div>
+    </div>
+    <div class="work-item video-embed-item">
+      <iframe
+        src="https://drive.google.com/file/d/10oQdMsqBU4GBBuPL49Eg2hpSJtx0B3FF/preview"
+        allow="autoplay"
+        allowfullscreen
+        style="width:100%;height:100%;border:none;display:block;"
+      ></iframe>
+      <div class="video-label">
+        <div class="work-tag">Video Edit</div>
+        <h4>Featured Project</h4>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="about-layout" style="grid-template-columns: 1fr; max-width: 700px;">
+    <div class="about-text reveal">
+      <div class="section-label">About</div>
+      <h2 class="section-title" style="font-size: clamp(2.5rem, 4vw, 4rem);">I'm Ali Khan,<br><em style="font-family: 'DM Serif Display', serif; font-style: italic; color: var(--accent);">Storyteller</em></h2>
+      <p>I'm a freelance video editor based in Pakistan with 2 years of hands-on experience crafting compelling visual stories. I work with creators, brands, and businesses to transform their footage into polished, audience-ready content.</p>
+      <p>My approach blends technical precision with creative instinct — every cut is intentional, every frame purposeful. I believe great editing is invisible: the viewer feels it without noticing it.</p>
+      <p style="color: var(--text); font-weight: 700;">Tools I work with:</p>
+      <div class="skills-list">
+        <span class="skill-tag">Premiere Pro</span>
+        <span class="skill-tag">After Effects</span>
+        <span class="skill-tag">CapCut Pro</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section class="process" id="process">
+  <div class="section-label reveal">How I Work</div>
+  <div class="section-title reveal">My Process</div>
+  <div class="process-steps reveal">
+    <div class="step">
+      <div class="step-num step-num-1">01</div>
+      <h4>Brief & Vision</h4>
+      <p>We align on goals, style references, audience, and deliverables before a single cut is made.</p>
+    </div>
+    <div class="step">
+      <div class="step-num step-num-2">02</div>
+      <h4>Rough Cut</h4>
+      <p>I assemble the story structure — timing, pacing, and narrative flow established first.</p>
+    </div>
+    <div class="step">
+      <div class="step-num step-num-3">03</div>
+      <h4>Revisions</h4>
+      <p>Two rounds of revisions included. Feedback is clear, fast, and collaborative.</p>
+    </div>
+    <div class="step">
+      <div class="step-num step-num-4">04</div>
+      <h4>Final Delivery</h4>
+      <p>Exported in all formats needed — 4K, web-optimized, platform-specific. Done right.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials">
+  <div class="section-label reveal">Kind Words</div>
+  <div class="section-title reveal">Client Love</div>
+  <div class="testimonials-grid reveal">
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">Ali completely transformed our product launch video. The pacing was perfect and the color grade made everything look incredibly cinematic. Would hire again in a heartbeat.</p>
+      <div class="testi-author">
+        <div class="testi-avatar av1">🧑</div>
+        <div>
+          <div class="testi-name">Sara M.</div>
+          <div class="testi-role">Brand Founder</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">My YouTube channel grew 40% after Ali started editing my videos. His understanding of retention and pacing is genuinely next level. Highly recommend.</p>
+      <div class="testi-author">
+        <div class="testi-avatar av2">🧑</div>
+        <div>
+          <div class="testi-name">Omar T.</div>
+          <div class="testi-role">YouTube Creator, 120K subs</div>
+        </div>
+      </div>
+    </div>
+    <div class="testi-card">
+      <div class="quote-mark">"</div>
+      <p class="testi-text">Fast turnaround, clear communication, and the final product blew our client away. Ali is the kind of editor you keep on retainer.</p>
+      <div class="testi-author">
+        <div class="testi-avatar av3">🧑</div>
+        <div>
+          <div class="testi-name">Aisha R.</div>
+          <div class="testi-role">Creative Agency PM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="contact">
+  <div class="cta-glow"></div>
+  <div class="section-label" style="justify-content: center; margin-bottom: 1.5rem;" class="reveal">Ready to Create?</div>
+  <h2 class="reveal">Let's Make<br>Something <em>Epic</em></h2>
+  <p class="reveal">Have a project in mind? I'm open to new clients, collabs, and creative adventures. Let's talk.</p>
+  <div class="cta-contact-buttons reveal">
+    <a href="mailto:alionline1293@gmail.com" class="btn-primary">📧 Email Me</a>
+    <a href="https://wa.me/923104881967" target="_blank" class="btn-whatsapp">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      WhatsApp Me
+    </a>
+  </div>
+  <div class="cta-contact-links reveal">
+    <a href="mailto:alionline1293@gmail.com" class="cta-email">📧 alionline1293@gmail.com</a>
+    <span class="cta-divider">·</span>
+    <a href="https://wa.me/923104881967" target="_blank" class="cta-email">📱 0310-4881967</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">ALI<span>.</span>KHAN</div>
+  <div class="footer-links">
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#services">Services</a>
+    <a href="#contact">Contact</a>
+  </div>
+  <div class="footer-copy">alionline1293@gmail.com &nbsp;·&nbsp; 0310-4881967 &nbsp;·&nbsp; © 2025 Ali Khan</div>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const trail = document.getElementById('cursorTrail');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    setTimeout(() => {
+      trail.style.left = e.clientX + 'px';
+      trail.style.top = e.clientY + 'px';
+    }, 80);
+  });
+  document.querySelectorAll('a, button, .service-card, .work-item').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform = 'translate(-50%, -50%) scale(2.5)';
+      trail.style.transform = 'translate(-50%, -50%) scale(0.6)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+      trail.style.transform = 'translate(-50%, -50%) scale(1)';
+    });
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        e.target.style.transitionDelay = (i * 0.08) + 's';
+        e.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
